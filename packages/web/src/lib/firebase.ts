@@ -27,7 +27,7 @@ const firebaseConfig = {
 };
 
 export const isEmulatorMode =
-  import.meta.env.PUBLIC_USE_EMULATORS === "true";
+  import.meta.env.DEV && import.meta.env.PUBLIC_USE_EMULATORS === "true";
 
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
