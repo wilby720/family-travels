@@ -1,0 +1,22 @@
+{
+  "name": "@family-travels/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "codegen": "tsp compile . && openapi-typescript generated/openapi.yaml -o src/generated/openapi.d.ts"
+  },
+  "dependencies": {
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@typespec/compiler": "^0.67.0",
+    "@typespec/http": "^0.67.0",
+    "@typespec/openapi": "^0.67.0",
+    "@typespec/openapi3": "^0.67.0",
+    "openapi-typescript": "^7.6.1"
+  }
+}

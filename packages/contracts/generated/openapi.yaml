@@ -1,0 +1,256 @@
+openapi: 3.0.0
+info:
+  title: Family Travels Domain Contract
+  version: 0.0.0
+tags: []
+paths:
+  /contract/allowlist:
+    get:
+      operationId: DomainRegistry_listAllowlist
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AllowlistEntry'
+  /contract/groups:
+    get:
+      operationId: DomainRegistry_listGroups
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TravelGroup'
+  /contract/import:
+    post:
+      operationId: DomainRegistry_importTrips
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TripImportBatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TripImportBatch'
+  /contract/trips:
+    get:
+      operationId: DomainRegistry_listTrips
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Trip'
+components:
+  schemas:
+    Activity:
+      type: object
+      required:
+        - id
+        - title
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        date:
+          type: string
+          format: date
+        location:
+          type: string
+        notes:
+          type: string
+        albumUrl:
+          type: string
+          format: uri
+    AllowlistEntry:
+      type: object
+      required:
+        - email
+        - isAdmin
+        - invitedBy
+      properties:
+        email:
+          type: string
+        displayName:
+          type: string
+        isAdmin:
+          type: boolean
+        invitedBy:
+          type: string
+        addedAt:
+          type: string
+    TravelGroup:
+      type: object
+      required:
+        - id
+        - name
+        - ownerEmails
+        - memberEmails
+        - createdByEmail
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        ownerEmails:
+          type: array
+          items:
+            type: string
+        memberEmails:
+          type: array
+          items:
+            type: string
+        createdByEmail:
+          type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+    Trip:
+      type: object
+      required:
+        - id
+        - groupId
+        - title
+        - startDate
+        - endDate
+        - locationName
+        - tags
+        - activities
+        - source
+        - createdByEmail
+      properties:
+        id:
+          type: string
+        groupId:
+          type: string
+        title:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        locationName:
+          type: string
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+          format: double
+        summary:
+          type: string
+        albumUrl:
+          type: string
+          format: uri
+        tags:
+          type: array
+          items:
+            type: string
+        activities:
+          type: array
+          items:
+            $ref: '#/components/schemas/Activity'
+        source:
+          $ref: '#/components/schemas/TripSource'
+        importHash:
+          type: string
+        createdByEmail:
+          type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+    TripDraft:
+      type: object
+      required:
+        - title
+        - startDate
+        - endDate
+        - locationName
+        - tags
+        - activities
+        - source
+      properties:
+        title:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        locationName:
+          type: string
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+          format: double
+        summary:
+          type: string
+        albumUrl:
+          type: string
+          format: uri
+        tags:
+          type: array
+          items:
+            type: string
+        activities:
+          type: array
+          items:
+            $ref: '#/components/schemas/Activity'
+        source:
+          $ref: '#/components/schemas/TripSource'
+        importHash:
+          type: string
+    TripImportBatch:
+      type: object
+      required:
+        - version
+        - generatedAt
+        - source
+        - trips
+      properties:
+        version:
+          type: string
+          enum:
+            - '1'
+        generatedAt:
+          type: string
+        source:
+          $ref: '#/components/schemas/TripSource'
+        trips:
+          type: array
+          items:
+            $ref: '#/components/schemas/TripDraft'
+    TripSource:
+      type: string
+      enum:
+        - manual
+        - google-photos-takeout

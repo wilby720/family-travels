@@ -1,0 +1,79 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email_verified == true;
+    }
+
+    function userEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    function isAllowed() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/allowlist/$(userEmail()));
+    }
+
+    function isSiteAdmin() {
+      return isAllowed()
+        && get(/databases/$(database)/documents/allowlist/$(userEmail())).data.isAdmin == true;
+    }
+
+    match /allowlist/{email} {
+      // Signed-in users can check their own allowlist doc; Site Admins can read/list all.
+      allow get: if isSignedIn() && (userEmail() == email || isSiteAdmin());
+      allow list: if isSiteAdmin();
+
+      // Site Admins can create any entry; any approved member can invite (create) a non-admin entry.
+      allow create: if isSiteAdmin()
+        || (isAllowed()
+            && request.resource.data.email == email
+            && request.resource.data.isAdmin == false
+            && request.resource.data.invitedBy == userEmail());
+
+      // Only Site Admins can update roles or revoke site-level access.
+      allow update, delete: if isSiteAdmin();
+    }
+
+    match /users/{uid} {
+      allow read: if isAllowed();
+      allow write: if isAllowed() && request.auth.uid == uid;
+    }
+
+    match /groups/{groupId} {
+      // Strict isolation: only members listed in memberEmails can read/query a group.
+      // Even Site Admins cannot see a private group unless explicitly included in memberEmails.
+      allow read: if isAllowed() && userEmail() in resource.data.memberEmails;
+
+      // Any approved user can create a group with themselves as owner & member.
+      allow create: if isAllowed()
+        && userEmail() in request.resource.data.ownerEmails
+        && userEmail() in request.resource.data.memberEmails
+        && request.resource.data.createdByEmail == userEmail();
+
+      // Group owners can update settings & membership (keeping at least one owner).
+      // Non-owner members may remove ONLY themselves from memberEmails to leave a group.
+      allow update: if isAllowed() && (
+        (userEmail() in resource.data.ownerEmails
+          && request.resource.data.ownerEmails.size() > 0
+          && request.resource.data.createdByEmail == resource.data.createdByEmail)
+        || (userEmail() in resource.data.memberEmails
+            && !(userEmail() in resource.data.ownerEmails)
+            && !(userEmail() in request.resource.data.memberEmails)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberEmails', 'updatedAt'])
+            && request.resource.data.memberEmails.size() == resource.data.memberEmails.size() - 1
+            && resource.data.memberEmails.hasAll(request.resource.data.memberEmails))
+      );
+
+      allow delete: if isAllowed() && userEmail() in resource.data.ownerEmails;
+
+      match /trips/{tripId} {
+        allow read, write: if isAllowed()
+          && exists(/databases/$(database)/documents/groups/$(groupId))
+          && userEmail() in get(/databases/$(database)/documents/groups/$(groupId)).data.memberEmails;
+      }
+    }
+  }
+}

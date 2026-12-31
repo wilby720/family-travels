@@ -1,0 +1,8 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { FamilyTravelsApp } from "../components/FamilyTravelsApp";
+---
+
+<BaseLayout title="Family Travels">
+  <FamilyTravelsApp client:only="react" />
+</BaseLayout>

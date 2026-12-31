@@ -155,3 +155,7 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Local personal travel harvest outputs & geocode cache
+seed-*.json
+.geocode-cache.json
