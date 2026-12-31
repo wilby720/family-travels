@@ -29,9 +29,13 @@ function toIsoString(value: unknown): string | undefined {
   return undefined;
 }
 
+export interface GroupWithSyncState extends TravelGroup {
+  isSynced: boolean;
+}
+
 export function subscribeToMyGroups(
   rawEmail: string,
-  onData: (groups: TravelGroup[]) => void,
+  onData: (groups: GroupWithSyncState[]) => void,
   onError: (err: Error) => void,
 ): Unsubscribe {
   const email = normalizeEmail(rawEmail);
@@ -42,8 +46,9 @@ export function subscribeToMyGroups(
 
   return onSnapshot(
     q,
+    { includeMetadataChanges: true },
     (snapshot) => {
-      const groups: TravelGroup[] = snapshot.docs
+      const groups: GroupWithSyncState[] = snapshot.docs
         .map((d) => {
           const data = d.data();
           return {
@@ -55,6 +60,7 @@ export function subscribeToMyGroups(
             createdByEmail: String(data.createdByEmail || ""),
             createdAt: toIsoString(data.createdAt),
             updatedAt: toIsoString(data.updatedAt),
+            isSynced: !d.metadata.hasPendingWrites,
           };
         })
         .sort((a, b) => a.name.localeCompare(b.name));

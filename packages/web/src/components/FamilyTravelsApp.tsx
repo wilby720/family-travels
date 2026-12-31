@@ -12,13 +12,15 @@ import {
 import { FolderPlus } from "lucide-react";
 import type {
   AllowlistEntry,
-  TravelGroup,
   Trip,
   TripDraft,
 } from "@family-travels/contracts";
 import { auth, googleProvider, isEmulatorMode } from "../lib/firebase";
 import { getMyAllowlistEntry } from "../services/allowlist";
-import { subscribeToMyGroups } from "../services/groups";
+import {
+  subscribeToMyGroups,
+  type GroupWithSyncState,
+} from "../services/groups";
 import {
   deleteTrip,
   importTripsBatch,
@@ -47,7 +49,7 @@ export function FamilyTravelsApp() {
     null,
   );
 
-  const [groups, setGroups] = useState<TravelGroup[]>([]);
+  const [groups, setGroups] = useState<GroupWithSyncState[]>([]);
   const [groupsLoaded, setGroupsLoaded] = useState(false);
   const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
 
@@ -130,18 +132,19 @@ export function FamilyTravelsApp() {
     [groups, activeGroupId],
   );
 
-  // Subscribe to trips only once activeGroup is confirmed in the user's groups list
+  // Subscribe to trips only once activeGroup is confirmed synced on the Firestore server
+  // (prevents a permission-denied race while a brand-new group's addDoc is still in flight)
+  const syncedActiveGroupId = activeGroup?.isSynced ? activeGroup.id : null;
   useEffect(() => {
-    const confirmedGroupId = activeGroup?.id;
-    if (!confirmedGroupId || !allowlistEntry) {
+    if (!syncedActiveGroupId || !allowlistEntry) {
       setTrips([]);
       return;
     }
-    localStorage.setItem(ACTIVE_GROUP_KEY, confirmedGroupId);
+    localStorage.setItem(ACTIVE_GROUP_KEY, syncedActiveGroupId);
     setTripsLoading(true);
     setBannerError(null);
     return subscribeToGroupTrips(
-      confirmedGroupId,
+      syncedActiveGroupId,
       (nextTrips) => {
         setTrips(nextTrips);
         setTripsLoading(false);
@@ -152,7 +155,7 @@ export function FamilyTravelsApp() {
         setTripsLoading(false);
       },
     );
-  }, [activeGroup?.id, allowlistEntry]);
+  }, [syncedActiveGroupId, allowlistEntry]);
 
   const existingImportHashes = useMemo(() => {
     const hashes = new Set<string>();
